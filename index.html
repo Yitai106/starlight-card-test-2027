@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; frame-src blob:; script-src 'sha256-a0HC7BUEkz/YtRrglbKyjt9ltFef93n66VrAxHntuUA=' 'sha256-m/40U9SktDKOBp7cjIV0bh6BmDWzcLzVP37SSBXMTXE='; img-src data:; media-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'sha256-xLI1lx/Z8PfaCwfmL3OgYEds5KbyVSqr1z8liRIBMKA=' 'sha256-m/40U9SktDKOBp7cjIV0bh6BmDWzcLzVP37SSBXMTXE='; img-src data:; media-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#030e26">
 <link rel="icon" href="data:,">
 <title>星光 · 播放测试</title>
@@ -14,7 +14,7 @@ main{position:absolute;inset:0;display:grid;place-content:center;text-align:cent
 section{padding:22px;max-width:390px}svg{display:block;width:52px;margin:auto;filter:drop-shadow(0 0 13px #ffe1a99e);animation:breathe 2.5s ease-in-out infinite alternate}
 h1{font:normal 22px/1.6 "Songti SC",serif;letter-spacing:.12em;margin:25px 0 10px}
 p{font:14px/1.85 system-ui;color:#c3d0e7;margin:0}button{margin-top:24px;color:#ffe1a9;font-size:15px;border-radius:30px;border:1px solid #e7c894;background:transparent;padding:10px 27px}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+
 @keyframes breathe{to{opacity:.52;transform:scale(.9)}}
 </style></head>
 <body>
@@ -24,6 +24,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 <button type="button" hidden>重新加载</button>
 </section></main>
 <script>
+(()=>{
 'use strict';
 const title=document.getElementById('title'),detail=document.getElementById('detail'),retry=document.querySelector('button');
 function message(a,b,again=false){title.textContent=a;detail.textContent=b;retry.hidden=!again}
@@ -49,15 +50,21 @@ async function openCard(){
   try{
     page=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.subarray(0,12),tagLength:128},key,packet.subarray(12));
   }catch{message('无法打开测试页','链接或内容不匹配，请重新复制完整链接。');return}
-  const frame=document.createElement('iframe');
-  frame.title='星光播放测试';
-  frame.setAttribute('sandbox','allow-scripts');
-  frame.setAttribute('allow','autoplay');
-  frame.referrerPolicy='no-referrer';
-  const url=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));
-  frame.onload=()=>{URL.revokeObjectURL(url);document.querySelector('main').remove()};
-  frame.src=url;document.body.append(frame);
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(page),'text/html');
+  const film=doc.querySelector('main'),story=doc.querySelector('#story');
+  const css=doc.querySelector('style'),code=doc.querySelector('script:not([type])');
+  if(!film||!story||!css||!code)throw new Error();
+  const lock=document.createElement('meta');
+  lock.httpEquiv='Content-Security-Policy';
+  lock.content="connect-src 'none'; object-src 'none'";
+  document.head.appendChild(lock);
+  document.querySelector('style').replaceWith(css);
+  const script=document.createElement('script');
+  script.textContent=code.textContent;
+  document.querySelector('main').replaceWith(film,story);
+  document.body.appendChild(script);
 }
 openCard().catch(()=>message('暂时无法打开','请用较新版本的微信或手机浏览器重试。',true));
+})();
 </script>
 </body></html>
